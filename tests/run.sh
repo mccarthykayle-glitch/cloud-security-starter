@@ -24,7 +24,10 @@ shellcheck tls/check-tls.sh tests/run.sh
 echo "3. AWS templates"
 cfn-lint aws/*.yaml
 
-echo "4. SSH settings"
+echo "4. Checker app"
+python3 tests/test_security_check.py
+
+echo "5. SSH settings"
 mkdir "$tmp/ssh" "$tmp/web"
 ssh-keygen -q -t ed25519 -N '' -f "$tmp/ssh/host_key"
 # A later file that turns passwords back on must not win.
@@ -37,9 +40,10 @@ for want in 'passwordauthentication no' 'kbdinteractiveauthentication no' \
     'permitrootlogin no' 'permitemptypasswords no' 'allowtcpforwarding no' 'maxauthtries 4'; do
     grep -qx "$want" <<<"$settings" || fail "sshd is missing: $want"
 done
+python3 app/security_check.py ssh - <<<"$settings" || fail "the checker app rejected safe SSH settings"
 ssh -G -F ssh/client-config.example my-server >/dev/null
 
-echo "5. nginx, with real connections"
+echo "6. nginx, with real connections"
 web="$tmp/web"
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 90 \
     -subj /CN=localhost -addext subjectAltName=DNS:localhost \
