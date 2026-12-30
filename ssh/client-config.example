@@ -1,0 +1,16 @@
+# Example for ~/.ssh/config on your own computer.
+# Change the host, address and user. 203.0.113.10 is a documentation address.
+
+Host my-server
+    HostName 203.0.113.10
+    User deploy
+    IdentityFile ~/.ssh/id_ed25519
+    # Offer only the key named above, not every key you own.
+    IdentitiesOnly yes
+
+Host *
+    # Never lend your keys to a server you connect to.
+    ForwardAgent no
+    # Stop if a server's identity has changed since last time.
+    StrictHostKeyChecking ask
+    HashKnownHosts yes

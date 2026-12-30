@@ -1,0 +1,13 @@
+# Private keys, certificates and secrets must never be committed.
+*.pem
+*.key
+*.p12
+*.pfx
+id_*
+!id_*.pub
+.env
+.env.*
+credentials
+*.tfstate*
+.aws/
+__pycache__/

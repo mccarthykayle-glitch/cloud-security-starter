@@ -1,0 +1,98 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Least-privilege IAM examples. A group that must use MFA, read-only access to
+  one S3 bucket, and a server role that replaces SSH keys with Session Manager.
+
+Parameters:
+  BucketName:
+    Type: String
+    AllowedPattern: ^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$
+    Description: Name of an S3 bucket you own. The group may read it, not change it.
+
+Resources:
+  # Without MFA, a person can do nothing except set up their own MFA.
+  RequireMfaPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Blocks everything except MFA setup until the person signs in with MFA
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: SeeMfaDevices
+            Effect: Allow
+            Action: iam:ListVirtualMFADevices
+            Resource: "*"
+          - Sid: CreateMfaDevice
+            Effect: Allow
+            Action: iam:CreateVirtualMFADevice
+            Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:mfa/*"
+          - Sid: SetUpOwnMfa
+            Effect: Allow
+            Action:
+              - iam:EnableMFADevice
+              - iam:GetMFADevice
+              - iam:GetUser
+              - iam:ListMFADevices
+              - iam:ResyncMFADevice
+            Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:user/${!aws:username}"
+          # BoolIfExists also blocks access keys, which carry no MFA information.
+          - Sid: BlockEverythingElseWithoutMfa
+            Effect: Deny
+            NotAction:
+              - iam:CreateVirtualMFADevice
+              - iam:EnableMFADevice
+              - iam:GetMFADevice
+              - iam:GetUser
+              - iam:ListMFADevices
+              - iam:ListVirtualMFADevices
+              - iam:ResyncMFADevice
+              - sts:GetSessionToken
+            Resource: "*"
+            Condition:
+              BoolIfExists: {"aws:MultiFactorAuthPresent": "false"}
+
+  ReadOneBucketPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Read-only access to a single S3 bucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ListTheBucket
+            Effect: Allow
+            Action: s3:ListBucket
+            Resource: !Sub "arn:${AWS::Partition}:s3:::${BucketName}"
+          - Sid: ReadItsFiles
+            Effect: Allow
+            Action: s3:GetObject
+            Resource: !Sub "arn:${AWS::Partition}:s3:::${BucketName}/*"
+
+  ReadersGroup:
+    Type: AWS::IAM::Group
+    Properties:
+      ManagedPolicyArns:
+        - !Ref RequireMfaPolicy
+        - !Ref ReadOneBucketPolicy
+
+  # Attach this to an EC2 server to open a shell through Session Manager,
+  # with no SSH port open and no key files to lose.
+  ServerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore"
+
+  ServerProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref ServerRole]
+
+Outputs:
+  ReadersGroupName: {Value: !Ref ReadersGroup}
+  ServerProfileName: {Value: !Ref ServerProfile}
