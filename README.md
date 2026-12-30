@@ -1,9 +1,10 @@
 # Cloud security starter
 
-Free, tested starter files for safer servers, websites and AWS accounts. They are small enough to read in one sitting, and every setting says why it is there.
+A free security checker and tested starter files for safer servers, websites and AWS accounts. They are small enough to read in one sitting, and every setting says why it is there.
 
 | Folder | What you get |
 | --- | --- |
+| [`app`](app) | A checker that reads your SSH, TLS, IAM and VPC settings and lists the risky ones |
 | [`ssh`](ssh) | Server settings that allow keys only, and safer settings for your computer |
 | [`tls`](tls) | HTTPS settings for nginx, and a script that checks a site's certificate |
 | [`aws`](aws) | A private network (VPC) and least-privilege access (IAM) as CloudFormation templates |
@@ -19,6 +20,7 @@ These files are a starting point. They don't make a system secure on their own, 
 
 `tests/run.sh` runs on every change:
 
+- **Checker app:** it is given safe and unsafe examples and must tell them apart. The IAM and VPC examples are made up, not from a live AWS account.
 - **SSH:** a real `sshd` loads the settings, and a later file can't turn passwords back on.
 - **TLS:** a real nginx serves HTTPS, sends HTTP visitors to it, and refuses a weak cipher. The checker spots an untrusted certificate and an old TLS version.
 - **AWS:** `cfn-lint` checks the templates. They have not been deployed to a live AWS account.

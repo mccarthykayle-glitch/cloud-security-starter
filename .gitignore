@@ -11,3 +11,8 @@ credentials
 *.tfstate*
 .aws/
 __pycache__/
+
+# Your own settings, saved for the checker app.
+ssh-settings.txt
+policy.json
+groups.json
